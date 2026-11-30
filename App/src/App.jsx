@@ -916,6 +916,25 @@ function TeamChat({ user, emps }) {
   // under the header on phones.) Jump on open or channel change, glide for
   // a new message.
   var listRef = useRef(null);
+  // Phones: size the chat to the space between its top edge and the floating tab bar,
+  // so the typing bar never ends up hidden behind the tab bar.
+  var wrapRef = useRef(null);
+  useEffect(function(){
+    function fit() {
+      var wrap = wrapRef.current; if (!wrap) return;
+      var nav = document.querySelector(".mobile-bottom");
+      if (!nav || window.innerWidth > 680 || getComputedStyle(nav).display === "none") { wrap.style.removeProperty("height"); return; }
+      var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      var bottom = Math.min(nav.getBoundingClientRect().top, vh) - 8;
+      var h = Math.max(260, Math.floor(bottom - wrap.getBoundingClientRect().top));
+      wrap.style.setProperty("height", h + "px", "important");
+    }
+    fit();
+    var t = setTimeout(fit, 300);
+    window.addEventListener("resize", fit);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+    return function(){ clearTimeout(t); window.removeEventListener("resize", fit); if (window.visualViewport) window.visualViewport.removeEventListener("resize", fit); };
+  }, []);
   var lastChanRef = useRef(null);
   useEffect(function(){
     var el = listRef.current;
@@ -978,7 +997,7 @@ function TeamChat({ user, emps }) {
   }
 
   return (
-    <div className="chat-wrap" style={{ display:"flex", height:"min(560px, calc(100vh - 170px))", minHeight:380, ...CARD, padding:0, overflow:"hidden" }}>
+    <div className="chat-wrap" ref={wrapRef} style={{ display:"flex", height:"min(560px, calc(100vh - 170px))", minHeight:380, ...CARD, padding:0, overflow:"hidden" }}>
       {/* Sidebar (a row of chips on phones) */}
       <div className="chat-side" style={{ width:170, borderRight:"1px solid "+T.border, display:"flex", flexDirection:"column", background:T.bg, flexShrink:0 }}>
         <div className="chat-side-h" style={{ padding:"10px 12px", borderBottom:"1px solid "+T.border }}>
